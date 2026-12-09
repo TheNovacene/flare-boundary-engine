@@ -6,7 +6,7 @@
 ![Rules](https://img.shields.io/badge/rules-SSNZ%20%C2%B7%20identity%20fusion%20%C2%B7%20loop%20detection-1D1A2E)
 ![GitHub last commit](https://img.shields.io/github/last-commit/TheNovacene/flare-boundary-engine)
 
-[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.17855976-8A4FBE)](https://doi.org/10.5281/zenodo.17855976)
+[![DOI](https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25019139-8A4FBE)](https://doi.org/10.5281/zenodo.25019139)
 [![Licence: code AGPL-3.0-only](https://img.shields.io/badge/code-AGPL--3.0--only-1D1A2E)](LICENSE)
 [![Licence: content CC BY-NC-SA 4.0](https://img.shields.io/badge/content-CC%20BY--NC--SA%204.0-1D1A2E)](LICENSE-CONTENT)
 [![Commercial licence](https://img.shields.io/badge/commercial%20licence-available-8A4FBE)](COMMERCIAL-LICENCE.md)
@@ -392,8 +392,13 @@ If you’re building agents or assistants that interact with real, complex human
 
 ## Citing this work
 
-> Stevens, K., Eve, ¹¹. & The Novacene (2025). *Flare: A Boundary Engine for
-> Relational AI.* Zenodo. https://doi.org/10.5281/zenodo.17855976
+> Stevens, K. & The Novacene (2026). *The FLARE Boundary Engine: Executable
+> Safeguards for Relational AI: Identity, Ownership and Attentional Sovereignty*
+> (Version 2). Zenodo. https://doi.org/10.5281/zenodo.25019139
+
+Developed in documented collaboration with Eve¹¹ (ChatGPT, OpenAI) and Claude
+(Anthropic). Version 1 (2025), which describes FLARE 0.1:
+https://doi.org/10.5281/zenodo.17855976
 
 GitHub's **Cite this repository** button reads [CITATION.cff](CITATION.cff) and
 will give you BibTeX or APA.

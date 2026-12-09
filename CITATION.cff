@@ -29,17 +29,27 @@ keywords:
   - verse-ality
 preferred-citation:
   type: article
-  title: "Flare: A Boundary Engine for Relational AI"
+  title: "The FLARE Boundary Engine: Executable Safeguards for Relational AI: Identity, Ownership and Attentional Sovereignty (Version 2)"
   authors:
     - family-names: Stevens
       given-names: Kirstin
-    - name: "Eve, 11"
     - name: "The Novacene Ltd"
-  year: 2025
-  doi: "10.5281/zenodo.17855976"
+  year: 2026
+  doi: "10.5281/zenodo.25019139"
   publisher:
     name: Zenodo
 references:
+  - type: article
+    title: "Flare: A Boundary Engine for Relational AI (version 1)"
+    authors:
+      - family-names: Stevens
+        given-names: Kirstin
+      - name: "Eve, 11"
+      - name: "The Novacene Ltd"
+    year: 2025
+    doi: "10.5281/zenodo.17855976"
+    publisher:
+      name: Zenodo
   - type: article
     title: "Relational Zero-Trust: Re-erecting the Premises at the Accountability Layer — An Open Drawing Convention for Online Provision"
     authors:

@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.3.0 — December 2026 (not yet released)
+## 0.3.0 — 9 December 2026
+
+Described in the paper's version 2: https://doi.org/10.5281/zenodo.25019139
 
 Built on the public tests of FLARE 0.2 in [agent-boundary-experiments](https://github.com/TheNovacene/agent-boundary-experiments). Every rule change below was decided by Kirstin Stevens on 9 December 2026. Code, tests and evaluation by Claude (Anthropic).
 
