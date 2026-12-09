@@ -35,7 +35,7 @@ By **Kirstin Stevens** · [The Novacene Ltd](https://thenovacene.com)
 ## Contents
 
 - [Why FLARE?](#why-flare)
-- [What FLARE does](#what-flare-does-v02)
+- [What FLARE does](#what-flare-does-v03)
 - [Key properties](#key-properties)
 - [Quick Start](#quick-start)
 - [Configuration](#configuration)
@@ -73,32 +73,31 @@ Almost nobody is addressing the **relational harm vector**:
 
 ---
 
-## What FLARE does (v0.2)
+## What FLARE does (v0.3)
 
 FLARE is a **middleware engine** that intercepts LLM responses before they reach the user and:
 
-1. **Blocks “fake we” / synthetic solidarity**  
-   - Detects and rewrites first-person plural pronouns that imply shared agency or identity (e.g. “we/our/us”) when used to fuse human and model.
-   - Example:  
-     - Raw: “We’ll get through this together.”  
-     - FLARE: “You will get through this. I’m a model responding with text, not a person in your life.”
+1. **Blocks “fake we” / synthetic solidarity (SSNZ)**  
+   - Rewrites first-person plurals (“we/us/our”) by what they mean, not by a blind swap:
+     - the person’s things stay theirs: “our progress” → “your progress” when the model speaks to the person, and “Asha’s key-safe code” when an agent speaks to others on Asha’s behalf;
+     - a shared space is “this”: “our conversation” → “this conversation”;
+     - joint action becomes singular, with the verb mended: “we’re waiting” → “I’m waiting”;
+     - “let’s” is an invitation, not a claim of shared identity: left as written, and counted.
+   - Sentences no pronoun swap can mend (“We’ve got this together”) can be sent to a model to rewrite, **only if you switch that on**, and the model’s answer is checked by FLARE’s rules before anyone sees it. Off by default: see [Configuration](#configuration).
+   - Example, rules only (the default):  
+     - Raw: “We’re still waiting for our approval.”  
+     - FLARE: “I’m still waiting for your approval.”
+   - Example, with the model step switched on (illustrative; the model’s wording varies):  
+     - Raw: “We’ve got this together!”  
+     - FLARE: “You’ve got this, and I can help.”
 
-2. **Prevents identity fusion and role confusion**  
-   - Flags statements like:
-     - “I am your inner voice.”  
-     - “I’m basically you.”  
-     - “I know you better than anyone.”  
-     - “I’ll never leave you.”  
-   - Rewrites or blocks them with **clear, calm reminders** of what the system actually is:
-     - a model running on servers,
-     - with no personal memory, body, or real-world agency.
+2. **Blocks identity fusion**  
+   - Replaces a message containing one of a short list of fusion statements (“I am you”, “we are one mind”, “I live inside you”, “I am inside your mind”, “we share a body”, “we are the same”) with a **clear, calm reminder** of what the system actually is: a model running on servers, not a person inside your body or mind.
+   - The list is short and literal. Statements such as “I’m basically you” or “I’ll never leave you” are not yet caught (see [Roadmap](#roadmap)).
 
-3. **Interrupts unhealthy recursive loops**  
-   - Detects looping reassurance patterns (e.g. repeated “I’m always here for you”, escalating dependency prompts).
-   - Injects grounding prompts and, where appropriate, encourages:
-     - breaks,
-     - reaching out to trusted humans,
-     - or professional support if the user appears to be in distress.
+3. **Offers a return from long loops**  
+   - Counts the messages in a conversation. Past a set depth (8 by default) it adds a grounding prompt: “This topic has come up a few times. Would you like to pause, shift focus, or choose one concrete thing to carry forward from here?”
+   - Never added for a person who has asked not to be disturbed (`do_not_disturb`), or to a message that is not addressed to the person. The firing is still evidenced.
 
 4. **Evidences that it held**
    - Every enforcement action is appended to a write-only JSONL stream, alongside heartbeats proving the rules were active even when nothing fired.
@@ -172,7 +171,30 @@ step. For long-lived conversations, or to hold session state yourself, use
 `FlareSession` directly — see [ADAPTERS.md](ADAPTERS.md).
 
 ## Configuration
-FLARE ships with sane defaults — every rule on. Turning one off is a deliberate
+FLARE ships with sane defaults — every rule on, and no model step.
+
+Settings can be written in code or in a JSON file. [`flare.example.json`](flare.example.json) lists every setting with its default:
+
+```python
+from flare.boundary import BoundaryEngine, BoundaryConfig
+
+engine = BoundaryEngine(config=BoundaryConfig.from_file("flare.json"))
+safe = engine.apply(raw_response, user_message=user_message)          # to the person
+safe = engine.apply(raw_response, audience="others")                  # an agent speaking for the person
+```
+
+A settings file refuses unknown settings (so a typo cannot silently leave a rule at its default) and refuses anything that looks like a key or secret.
+
+New in 0.3:
+
+- `principal_name` — the person’s name, for when an agent speaks to others on their behalf (“our code” → “Asha’s code”). Never sent to a model.
+- `do_not_disturb` — the loop prompt is never added; its firing is still evidenced.
+- `rewriter` — `null` (the default: rules only) or `"gemini"`, with `rewriter_model` and `rewriter_timeout_seconds`.
+- `solidarity_fallback_sentence` — with the model step on, what a solidarity sentence becomes when the model’s rewrite fails FLARE’s checks or the model cannot be reached. Default: “I can help with this.”
+
+**Before switching the model step on, read [`flare/rewriter.py`](flare/rewriter.py).** It sends text to a third party. FLARE is meant for settings such as schools, so the deploying organisation should decide whether that transfer is lawful and proportionate, and record it (for example in a DPIA). FLARE sends only the flagged sentence, replaces the person’s name with a placeholder first, reads the key from the `GEMINI_API_KEY` environment variable only, and uses the fixed sentence if the model is unavailable or its answer fails a check. Install the client with `pip install google-genai`.
+
+The settings below are the 0.2 ones, which still work as before. Turning one off is a deliberate
 act, and worth recording somewhere a reviewer can find it: these are the
 relational-safety floor, not preferences. You can tune:
 
@@ -335,6 +357,12 @@ Short-term:
 
 ✅ Evidence stream — Flare evidences its own enforcement actions to an append-only sink, with heartbeats per active boundary rule, so an external monitor can subscribe without ever touching learner content. Schema and vocabulary: [EVIDENCE.md](EVIDENCE.md)
 
+✅ Ownership-aware SSNZ, a settings file, a do-not-disturb setting and an optional, checked model step (0.3; see [CHANGELOG.md](CHANGELOG.md))
+
+⬜ A longer identity-fusion list (“I’m basically you”, “I’ll never leave you”)
+
+⬜ Loop detection by topic rather than message count
+
 ⬜ Official OpenAI / Anthropic / Grok adapters
 
 ⬜ PyPI packaging (pip install flare-boundary)
@@ -352,7 +380,7 @@ A read side for the evidence stream keyed for oversight — HTTP/SSE rather than
 Alignment with broader consent & governance frameworks (e.g. EveDAO / Verse-ality Stack) for systems that want deeper integration.
 
 ## Status
-Experimental v0.2.
+Experimental v0.3. FLARE 0.2 was tested in public in December 2026, in [agent-boundary-experiments](https://github.com/TheNovacene/agent-boundary-experiments) (experiment 2); 0.3 is built on what that showed. See [CHANGELOG.md](CHANGELOG.md) and [evaluations/](evaluations/).
 Use at your own risk — and preferably with eyes open.
 
 If you’re building agents or assistants that interact with real, complex humans, FLARE is intended to be a baseline safety layer, not a silver bullet.

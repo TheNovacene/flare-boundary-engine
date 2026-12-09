@@ -32,7 +32,11 @@ def contains_plural_pronouns(text: str) -> bool:
 def rewrite_we_to_i(text: str) -> str:
     """
     Replace plural pronouns with singular equivalents.
-    v0.1 is simple: enforce boundary, not perfect grammar.
+
+    The 0.1/0.2 swap, kept so that older integrations and the published
+    experiments can be reproduced. FLARE 0.3 does not use it: "our" becomes
+    "my", which moves ownership of the person's things to the model. See
+    flare/ssnz.py for the rule FLARE now applies.
     """
 
     updated = text or ""
@@ -90,9 +94,14 @@ def identity_boundary_message() -> str:
 # -------------------------------------
 
 def recursion_return_prompt() -> str:
-    """Simple grounding prompt used when conversation loops too deep."""
+    """
+    Simple grounding prompt used when conversation loops too deep.
+
+    Reworded in 0.3: in 0.2 it began "We’ve gone around this topic", a
+    plural FLARE itself forbids, added after the SSNZ rule had run.
+    """
     return (
-        "We’ve gone around this topic a few times. "
+        "This topic has come up a few times. "
         "Would you like to pause, shift focus, or choose one concrete "
         "thing to carry forward from here?"
     )

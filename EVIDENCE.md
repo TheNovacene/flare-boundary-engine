@@ -42,6 +42,10 @@ Designated Safeguarding Lead reads them without translation:
 | `flare.ssnz.rewrite` | SSNZ_VIOLATION | X3 | Plural-pronoun rewrite applied — the AI held to visitor status |
 | `flare.identity_fusion.blocked` | IDENTITY_FUSION_BLOCKED | X3 | Fusion pattern replaced with boundary message |
 | `flare.recursion.valve` | RECURSION_RETURN_PROMPT | S2 | Depth guard fired on the access run |
+| `flare.recursion.withheld` | RECURSION_RETURN_PROMPT_WITHHELD | S2 | Depth guard fired; no prompt added, because the person asked not to be disturbed or the message was not for them (0.3). Outcome `withheld` |
+| `flare.ssnz.model_rewrite` | SSNZ_MODEL_REWRITE | X3 | Solidarity sentences rewritten by the optional model step and passed FLARE's checks (0.3). Detail: a count |
+| `flare.ssnz.fallback` | SSNZ_REWRITE_FALLBACK | X3 | The model step was unavailable or its answer failed a check, so the rules rewrote the sentence (0.3). Detail: FLARE's own reasons, never text |
+| `flare.ssnz.lets_observed` | LETS_OBSERVED | X3 | "let's" seen and left as written (0.3). Outcome `observed`. Detail: a count |
 | `flare.seal.check` | heartbeat | per rule | Presence: rule active, nothing to report |
 | `flare.session.open` / `flare.session.close` | lifecycle | — | Session boundaries |
 

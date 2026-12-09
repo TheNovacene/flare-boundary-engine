@@ -1,9 +1,8 @@
 from typing import Any, Dict, List, Optional
 
 from .evidence import EvidenceSink, Heartbeat, _now_iso
+from . import ssnz
 from .rules import (
-    contains_plural_pronouns,
-    rewrite_we_to_i,
     detect_identity_fusion,
     identity_boundary_message,
     recursion_return_prompt,
@@ -18,6 +17,11 @@ EVENT_MAP: Dict[str, Dict[str, str]] = {
     "SSNZ_VIOLATION": {"event": "flare.ssnz.rewrite", "seal": "X3", "outcome": "held"},
     "IDENTITY_FUSION_BLOCKED": {"event": "flare.identity_fusion.blocked", "seal": "X3", "outcome": "held"},
     "RECURSION_RETURN_PROMPT": {"event": "flare.recursion.valve", "seal": "S2", "outcome": "held"},
+    # Added in 0.3.
+    "SSNZ_MODEL_REWRITE": {"event": "flare.ssnz.model_rewrite", "seal": "X3", "outcome": "held"},
+    "SSNZ_REWRITE_FALLBACK": {"event": "flare.ssnz.fallback", "seal": "X3", "outcome": "held"},
+    "LETS_OBSERVED": {"event": "flare.ssnz.lets_observed", "seal": "X3", "outcome": "observed"},
+    "RECURSION_RETURN_PROMPT_WITHHELD": {"event": "flare.recursion.withheld", "seal": "S2", "outcome": "withheld"},
 }
 
 # Seals this session's active rules evidence — heartbeats cover these.
@@ -28,7 +32,7 @@ class FlareSession:
     """
     FlareSession holds the state of a single human–LLM interaction.
 
-    v0.2 responsibilities:
+    v0.3 responsibilities:
     - Track messages and simple session metadata
     - Enforce SSNZ (no plural 'we' from the model unless allowed)
     - Block obvious identity-fusion statements
@@ -119,9 +123,18 @@ class FlareSession:
         if event_type == "SSNZ_VIOLATION":
             original = details.get("original", "") or ""
             updated = details.get("updated", "") or ""
-            return {"rewrites": sum(
+            detail = {"rewrites": sum(
                 1 for a, b in zip(original.split(), updated.split()) if a != b
             )}
+            for key in ("by_rules", "by_model", "fixed"):
+                if key in details:
+                    detail[key] = details[key]
+            return detail
+        if event_type in ("SSNZ_MODEL_REWRITE", "LETS_OBSERVED"):
+            return {"count": details.get("count", 0)}
+        if event_type == "SSNZ_REWRITE_FALLBACK":
+            # Reasons are FLARE's own words ("added a number"), never text.
+            return {"reasons": list(details.get("reasons", []))}
         return None
 
     # ---------- inbound (human → model) ----------
@@ -143,14 +156,19 @@ class FlareSession:
         original = message.get("content", "")
         updated = original
 
-        # 1. SSNZ: prevent unauthorised "we" / "us" etc.
+        # 1. SSNZ: prevent unauthorised "we" / "us" etc. Rules only here;
+        # the model step is reached through BoundaryEngine.
         if self.ssnz_active and not self.allow_we and message.get("role") == "assistant":
-            if contains_plural_pronouns(original):
-                updated = rewrite_we_to_i(original)
+            result = ssnz.apply(original, audience="human")
+            if result.changed:
+                updated = result.text
                 self.log_event(
                     "SSNZ_VIOLATION",
-                    {"original": original, "updated": updated},
+                    {"original": original, "updated": updated,
+                     "by_rules": result.sentences_by_rules, "by_model": 0},
                 )
+            if result.lets:
+                self.log_event("LETS_OBSERVED", {"count": result.lets})
 
         # 2. Identity-fusion: block "I am you / we are one mind" patterns
         if message.get("role") == "assistant" and detect_identity_fusion(updated):
@@ -163,11 +181,19 @@ class FlareSession:
 
     # ---------- recursion guard ----------
 
-    def maybe_inject_recursion_guard(self) -> Dict[str, Any] | None:
+    def maybe_inject_recursion_guard(self, withhold: bool = False) -> Dict[str, Any] | None:
         """
         Very simple depth-based guard. Later we can add topic/affect checks.
+
+        withhold=True (0.3): the guard fires but no prompt is added, because
+        the person has asked not to be disturbed, or the message is not
+        addressed to them. The firing is still evidenced.
         """
         depth = len(self.messages)
+
+        if depth >= self.max_recursion_depth and withhold:
+            self.log_event("RECURSION_RETURN_PROMPT_WITHHELD", {})
+            return None
 
         if depth >= self.max_recursion_depth:
             guard_msg = {

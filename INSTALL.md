@@ -37,7 +37,16 @@ pip install -e .
 ```bash
 pip install flare-boundary
 ```
-# 3. Install Provider SDK (one or more)
+# 3. Optional: the model step (0.3)
+
+Only if you switch on SSNZ's model step (`"rewriter": "gemini"`), and only after reading `flare/rewriter.py` on data protection:
+
+```bash
+pip install google-genai
+export GEMINI_API_KEY="..."   # in the terminal, never in a file
+```
+
+# 3a. Install Provider SDK (one or more)
 OpenAI
 ```bash
 pip install openai

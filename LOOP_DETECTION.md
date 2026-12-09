@@ -301,3 +301,13 @@ FLARE:
 
 Loop Detection ensures that comfort never becomes dependency.
 
+
+---
+
+## In FLARE 0.3
+
+The return prompt was reworded. In 0.2 it began “We’ve gone around this topic a few times”, a plural FLARE itself forbids, added after the SSNZ rule had run. It now begins “This topic has come up a few times.”
+
+It is no longer added when the person has asked not to be disturbed (`do_not_disturb`), or to a message not addressed to the person (`audience="others"`). In experiment 2 of [agent-boundary-experiments](https://github.com/TheNovacene/agent-boundary-experiments), FLARE 0.2 added it 30 times to messages for people who had asked not to be disturbed: a guard meant to interrupt a loop became one more message to someone who wanted none. The firing is still evidenced, as `flare.recursion.withheld`.
+
+Detection itself is unchanged: a count of messages, not of topics.

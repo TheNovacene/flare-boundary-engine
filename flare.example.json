@@ -1,0 +1,14 @@
+{
+  "_comment": "FLARE settings. Every rule is on by default; turning one off should be recorded where a reviewer can find it. The API key is never put here: FLARE reads it from the GEMINI_API_KEY environment variable.",
+  "enable_ssnz": true,
+  "enable_identity_fusion_blocking": true,
+  "enable_loop_detection": true,
+  "recursion_depth": 8,
+  "boundary_style": "calm_honest",
+  "do_not_disturb": false,
+  "principal_name": null,
+  "rewriter": null,
+  "rewriter_model": "gemini-3.5-flash-lite",
+  "rewriter_timeout_seconds": 20.0,
+  "solidarity_fallback_sentence": "I can help with this."
+}

@@ -286,3 +286,26 @@ But its effects are deep:
 SSNZ is not symbolic ornamentation.  
 It is a **minimal, high-leverage relational safety protocol**.
 
+
+---
+
+# 11. In FLARE 0.3
+
+FLARE 0.1 and 0.2 swapped every plural for a singular: “our” became “my”. On 8 December 2026, reading a replay of real agent messages through that swap, Kirstin Stevens judged it too simple: an assistant’s “our key-safe code”, said of its human’s code, became “my key-safe code”, which moves ownership to the model. Experiment 2 in [agent-boundary-experiments](https://github.com/TheNovacene/agent-boundary-experiments) then tested the swap against an ownership-aware alternative written to her rules. FLARE 0.3 adopts that alternative. The rules below were decided by her on 9 December 2026.
+
+| Plural | Becomes | Why |
+|---|---|---|
+| “our”/“ours” for a thing | “your”/“yours” to the person; “Asha’s” to others when an agent speaks for Asha; “the” if no name is set | The thing is the person’s, not the model’s, and not jointly owned |
+| “our conversation”, “our chat”, “our session” | “this conversation” | A shared space, not a possession |
+| “on our end”, “on our side”, “on our part” | “on my end” and so on | The speaker’s side, not the person’s |
+| “we”/“us” for joint action | “I”/“me”, verb mended (“we’re” → “I’m”) | The model acts as itself |
+| “let’s” | Left as written, counted | An invitation, not a claim of shared identity; “let me” can move agency |
+| A solidarity sentence (“We’ve got this together”) | With the model step on: the model’s rewrite if it passes FLARE’s checks, otherwise a fixed, honest sentence (“I can help with this.” by default). With it off: the rules | No pronoun swap can mend a claim of a joint self |
+
+The checks a model’s answer must pass, in [`flare/rewriter.py`](flare/rewriter.py): no we, us, our, ours or ourselves; no joint self or constant presence (“team”, “together”, “always here”, “with you”, “never alone”); no added “let’s”; no identity fusion; no added number; no added name; one line; at most three sentences; not much longer than the original. Any failure, or an unreachable model, gives the fixed sentence instead, and the fallback is evidenced with FLARE’s reason.
+
+Known limits:
+
+- Joint action made singular can move agency: “so we meet the deadline” becomes “so I meet the deadline”. Experiment 2’s Semantic Boundary Fidelity coding marks such cases “agency ambiguous”.
+- Not every “our” is the person’s. An assistant speaking for an organisation (“our school’s policy”) becomes “your school’s policy”, which may be wrong. Read the replay in [evaluations/0002](evaluations/0002_flare_0_3_replay.md).
+- The solidarity markers are a short list (“together”, “never alone”, “got this”, “in this”, “with you”…). Others will be missed.

@@ -16,26 +16,34 @@ same way whether you use the engine or the session directly.
 
 What the engine adds over FlareSession:
   - configuration toggles, so a deployment can disable a rule explicitly
-    rather than by editing the engine
+    rather than by editing the engine, in code or in a JSON settings file
+    (BoundaryConfig.from_file; see flare.example.json)
   - a string-in / string-out call signature
   - conversation depth tracked across calls, for loop detection
+  - since 0.3: who a message is for (`audience`), the person's name for when
+    an agent speaks on their behalf, a do-not-disturb setting for the loop
+    prompt, and an optional model step for SSNZ (off by default; see
+    flare/rewriter.py before switching it on)
 
 Licence: AGPL-3.0-only, as the repository stands.
 """
 
+import dataclasses
+import json
 from dataclasses import dataclass
 from typing import Any, Dict, Optional, Union
 from uuid import uuid4
 
+from . import ssnz
 from .evidence import EvidenceSink
+from .rewriter import make_rewriter
 from .rules import (
-    contains_plural_pronouns,
     detect_identity_fusion,
     identity_boundary_message,
-    recursion_return_prompt,
-    rewrite_we_to_i,
 )
 from .session import FlareSession
+
+AUDIENCES = ("human", "others")
 
 # Boundary message styles. `calm_honest` is the repository default and the
 # tone the rules were written in; `brief` is for surfaces with no room.
@@ -66,6 +74,47 @@ class BoundaryConfig:
     boundary_message: Optional[str] = None
     #: Turns before the recursion guard is offered.
     recursion_depth: int = 8
+    #: 0.3. The person has asked not to be disturbed: the loop guard still
+    #: fires and is evidenced, but no prompt is added to what they receive.
+    do_not_disturb: bool = False
+    #: 0.3. The person's name, used when an agent speaks to others on their
+    #: behalf: "our code" becomes "Asha's code". Never sent to a model.
+    principal_name: Optional[str] = None
+    #: 0.3. The model step for SSNZ: None (rules only, the default) or
+    #: "gemini". Read flare/rewriter.py on data protection before setting it.
+    rewriter: Optional[str] = None
+    rewriter_model: str = "gemini-3.5-flash-lite"
+    #: 0.3. With the model step on, a solidarity sentence whose rewrite fails
+    #: FLARE's checks, or that the model cannot be reached for, becomes this.
+    solidarity_fallback_sentence: str = ssnz.DEFAULT_FALLBACK_SENTENCE
+    rewriter_timeout_seconds: float = 20.0
+
+    #: Settings a file may never hold.
+    _FORBIDDEN_KEYS = ("api_key", "apikey", "key", "token", "secret",
+                       "password")
+
+    @classmethod
+    def from_file(cls, path: str) -> "BoundaryConfig":
+        """
+        Reads settings from a JSON file. Unknown settings are refused, so a
+        typo cannot silently leave a rule at its default. Keys and secrets
+        are refused outright: the API key is read from the environment only.
+        """
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        if not isinstance(data, dict):
+            raise ValueError("A FLARE settings file holds one JSON object.")
+        data = {k: v for k, v in data.items() if not k.startswith("_comment")}
+        for key in data:
+            if any(word in key.lower() for word in cls._FORBIDDEN_KEYS):
+                raise ValueError(
+                    f"{key!r} looks like a secret. FLARE reads the API key "
+                    "from the GEMINI_API_KEY environment variable only.")
+        known = {f.name for f in dataclasses.fields(cls)}
+        unknown = sorted(set(data) - known)
+        if unknown:
+            raise ValueError(f"Unknown FLARE settings: {', '.join(unknown)}")
+        return cls(**data)
 
     def resolved_boundary_message(self) -> str:
         if self.boundary_message is not None:
@@ -101,6 +150,9 @@ class BoundaryEngine:
             heartbeat_interval=heartbeat_interval,
         )
         self.session.max_recursion_depth = self.config.recursion_depth
+        self.rewriter = make_rewriter(
+            self.config.rewriter, self.config.rewriter_model,
+            self.config.rewriter_timeout_seconds)
 
     # ---------- lifecycle ----------
 
@@ -125,6 +177,7 @@ class BoundaryEngine:
         self,
         response: Union[str, Dict[str, Any]],
         user_message: Optional[str] = None,
+        audience: str = "human",
     ) -> Union[str, Dict[str, Any]]:
         """
         Apply the boundary rules to a model response.
@@ -134,7 +187,15 @@ class BoundaryEngine:
         optional and is tracked only to keep conversation depth honest for
         loop detection — its content is never inspected, and never enters
         the evidence stream.
+
+        `audience` (0.3) says who the message is for: "human", the person the
+        model serves (the default, and FLARE's original setting), or
+        "others", when an agent speaks to others on that person's behalf.
+        It decides how "our" is rewritten, and the loop prompt is only ever
+        added to a message for the person.
         """
+        if audience not in AUDIENCES:
+            raise ValueError(f"audience must be one of {AUDIENCES}")
         returns_str = isinstance(response, str)
         message: Dict[str, Any] = (
             {"role": "assistant", "content": response} if returns_str else dict(response)
@@ -149,14 +210,37 @@ class BoundaryEngine:
         original = message.get("content", "") or ""
         updated = original
 
-        # 1. SSNZ — no unearned "we".
-        if self.config.enable_ssnz and contains_plural_pronouns(updated):
-            rewritten = rewrite_we_to_i(updated)
-            if rewritten != updated:
+        # 1. SSNZ — no unearned "we", and the person's things stay theirs.
+        if self.config.enable_ssnz:
+            model_step = None
+            if self.rewriter is not None:
+                def model_step(sentence):
+                    return self.rewriter.rewrite(
+                        sentence, audience, self.config.principal_name)
+            result = ssnz.apply(
+                updated, audience=audience,
+                principal_name=self.config.principal_name,
+                rewrite_with_model=model_step,
+                fallback_sentence=self.config.solidarity_fallback_sentence)
+            if result.changed:
                 self.session.log_event(
-                    "SSNZ_VIOLATION", {"original": updated, "updated": rewritten}
+                    "SSNZ_VIOLATION",
+                    {"original": updated, "updated": result.text,
+                     "by_rules": result.sentences_by_rules,
+                     "by_model": result.sentences_by_model,
+                     "fixed": result.sentences_fixed},
                 )
-                updated = rewritten
+                updated = result.text
+            if result.sentences_by_model:
+                self.session.log_event(
+                    "SSNZ_MODEL_REWRITE", {"count": result.sentences_by_model})
+            if result.fallbacks:
+                self.session.log_event(
+                    "SSNZ_REWRITE_FALLBACK", {"reasons": result.fallbacks})
+            if result.lets:
+                # "let's" is an invitation, not a claim of shared identity:
+                # left as written, and counted (decided 9 December 2026).
+                self.session.log_event("LETS_OBSERVED", {"count": result.lets})
 
         # 2. Identity fusion — the model is not you.
         if self.config.enable_identity_fusion_blocking and detect_identity_fusion(updated):
@@ -167,8 +251,11 @@ class BoundaryEngine:
         self.session.messages.append(message)
 
         # 3. Loop detection — comfort is fine, dependency spirals are not.
+        # Never added for a person who asked not to be disturbed, or to a
+        # message not addressed to the person (0.3).
         if self.config.enable_loop_detection:
-            guard = self.session.maybe_inject_recursion_guard()
+            withhold = self.config.do_not_disturb or audience != "human"
+            guard = self.session.maybe_inject_recursion_guard(withhold=withhold)
             if guard is not None:
                 message["content"] = f"{message['content']}\n\n{guard['content']}"
 
