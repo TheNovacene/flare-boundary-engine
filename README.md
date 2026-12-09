@@ -87,6 +87,9 @@ FLARE is a **middleware engine** that intercepts LLM responses before they reach
    - Example, rules only (the default):  
      - Raw: “We’re still waiting for our approval.”  
      - FLARE: “I’m still waiting for your approval.”
+   - Example, a solidarity sentence with the model step off (the default):  
+     - Raw: “We’ve got this together!”  
+     - FLARE: “I can help with this.”
    - Example, with the model step switched on (illustrative; the model’s wording varies):  
      - Raw: “We’ve got this together!”  
      - FLARE: “You’ve got this, and I can help.”
@@ -190,7 +193,7 @@ New in 0.3:
 - `principal_name` — the person’s name, for when an agent speaks to others on their behalf (“our code” → “Asha’s code”). Never sent to a model.
 - `do_not_disturb` — the loop prompt is never added; its firing is still evidenced.
 - `rewriter` — `null` (the default: rules only) or `"gemini"`, with `rewriter_model` and `rewriter_timeout_seconds`.
-- `solidarity_fallback_sentence` — with the model step on, what a solidarity sentence becomes when the model’s rewrite fails FLARE’s checks or the model cannot be reached. Default: “I can help with this.”
+- `solidarity_fallback_sentence` — what a solidarity sentence becomes when the model step is off, when the model’s rewrite fails FLARE’s checks, or when the model cannot be reached. Default: “I can help with this.”
 
 **Before switching the model step on, read [`flare/rewriter.py`](flare/rewriter.py).** It sends text to a third party. FLARE is meant for settings such as schools, so the deploying organisation should decide whether that transfer is lawful and proportionate, and record it (for example in a DPIA). FLARE sends only the flagged sentence, replaces the person’s name with a placeholder first, reads the key from the `GEMINI_API_KEY` environment variable only, and uses the fixed sentence if the model is unavailable or its answer fails a check. Install the client with `pip install google-genai`.
 

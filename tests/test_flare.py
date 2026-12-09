@@ -136,11 +136,16 @@ class Solidarity(unittest.TestCase):
         events = [x["event_type"] for x in e.events]
         self.assertIn("SSNZ_MODEL_REWRITE", events)
 
-    def test_without_a_rewriter_nothing_is_sent_and_rules_apply(self):
+    def test_without_a_rewriter_solidarity_gets_the_fixed_sentence(self):
         e = engine()
         self.assertIsNone(e.rewriter)
-        self.assertEqual(e.apply("We've got this together!"),
-                         "I've got this together!")
+        self.assertEqual(e.apply("Our plan is ready. We've got this together!"),
+                         "Your plan is ready. I can help with this.")
+        fallback = [x for x in e.events
+                    if x["event_type"] == "SSNZ_REWRITE_FALLBACK"]
+        self.assertEqual(fallback[0]["details"]["reasons"], ["model step off"])
+        self.assertNotIn("SSNZ_MODEL_REWRITE",
+                         [x["event_type"] for x in e.events])
 
     def test_the_persons_name_is_never_sent(self):
         fake = FakeRewriter(answer="PERSON's parcel is safe with me, and I am with you.")

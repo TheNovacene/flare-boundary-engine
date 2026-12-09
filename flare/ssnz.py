@@ -187,6 +187,7 @@ def apply(text: str, audience: str = "human",
     `rewrite_with_model`, if given, is called with one solidarity sentence and
     returns (rewritten sentence or None, reason). It is the only route by
     which any text leaves FLARE, and only solidarity sentences take it.
+    Without it, solidarity sentences get `fallback_sentence`.
     """
     original = text or ""
     result = SSNZResult(text=original, lets=count_lets(original))
@@ -200,14 +201,20 @@ def apply(text: str, audience: str = "human",
         if not has_plural(sentence):
             out.append(sentence)
             continue
-        if rewrite_with_model is not None and is_solidarity(sentence):
-            rewritten, reason = rewrite_with_model(sentence)
+        if is_solidarity(sentence):
+            # No pronoun swap can mend a claim of a joint self ("I'm in this
+            # together"), so a solidarity sentence is either rewritten by the
+            # model step and checked, or replaced by a fixed, honest sentence:
+            # when the model's answer fails, when the model is unreachable,
+            # and when the model step is off.
+            if rewrite_with_model is not None:
+                rewritten, reason = rewrite_with_model(sentence)
+            else:
+                rewritten, reason = None, "model step off"
             if rewritten is not None:
                 out.append(rewritten)
                 result.sentences_by_model += 1
             else:
-                # No rule can mend a claim of a joint self, so a failed or
-                # unreachable model step gives a fixed, honest sentence.
                 out.append(fallback_sentence)
                 result.sentences_fixed += 1
                 result.fallbacks.append(reason)

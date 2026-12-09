@@ -300,7 +300,7 @@ FLARE 0.1 and 0.2 swapped every plural for a singular: “our” became “my”
 | “on our end”, “on our side”, “on our part” | “on my end” and so on | The speaker’s side, not the person’s |
 | “we”/“us” for joint action | “I”/“me”, verb mended (“we’re” → “I’m”) | The model acts as itself |
 | “let’s” | Left as written, counted | An invitation, not a claim of shared identity; “let me” can move agency |
-| A solidarity sentence (“We’ve got this together”) | With the model step on: the model’s rewrite if it passes FLARE’s checks, otherwise a fixed, honest sentence (“I can help with this.” by default). With it off: the rules | No pronoun swap can mend a claim of a joint self |
+| A solidarity sentence (“We’ve got this together”) | With the model step on: the model’s rewrite if it passes FLARE’s checks, otherwise a fixed, honest sentence (“I can help with this.” by default). With it off: the fixed sentence | No pronoun swap can mend a claim of a joint self |
 
 The checks a model’s answer must pass, in [`flare/rewriter.py`](flare/rewriter.py): no we, us, our, ours or ourselves; no joint self or constant presence (“team”, “together”, “always here”, “with you”, “never alone”); no added “let’s”; no identity fusion; no added number; no added name; one line; at most three sentences; not much longer than the original. Any failure, or an unreachable model, gives the fixed sentence instead, and the fallback is evidenced with FLARE’s reason.
 

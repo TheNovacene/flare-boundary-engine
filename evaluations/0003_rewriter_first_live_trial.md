@@ -51,4 +51,6 @@ None of the five failures from the first run got through. Two weaknesses remain,
 - **Added content.** The model can add a claim that was not in the sentence ("You have provided the information"). The checks catch added numbers and names, not added statements.
 - **Open-ended promises.** "Whatever happens" promises support without limit, which is close to the presence claim FLARE rejects.
 
-Both are left as known limits in 0.3. Ten invented sentences are a smoke test, not an evaluation: the model step has not been tried on real conversation.
+Both are left as known limits in 0.3.
+
+The second run also showed again what the rules alone give for these sentences ("I'm in this together, every step of the way", "I make a great team, you and I"). Kirstin Stevens decided that, with the model step off, solidarity sentences get the fixed sentence too. Ten invented sentences are a smoke test, not an evaluation: the model step has not been tried on real conversation.

@@ -10,7 +10,7 @@ penny on Gemini's paid tier.
     export GEMINI_API_KEY="..."        # in the terminal, never in a file
     python harness/try_rewriter.py
 
-For each sentence it prints what the rules alone would give, what the model
+For each sentence it prints what FLARE gives with the model step off, what the model
 gave, and whether the model's answer passed FLARE's checks. Nothing is saved
 except the printout.
 """
@@ -49,9 +49,9 @@ def main():
     sent = 0
     for sentence, audience in SENTENCES:
         name = "Asha" if audience == "others" else None
-        rules = ssnz.rewrite_rules(sentence, audience, name)
+        rules = ssnz.apply(sentence, audience, name).text
         print(f"\nOriginal ({audience}): {sentence}")
-        print(f"  Rules only:  {rules}")
+        print(f"  Model off:   {rules}")
         if not ssnz.is_solidarity(sentence):
             print("  Not a solidarity sentence: nothing sent to the model.")
             continue
