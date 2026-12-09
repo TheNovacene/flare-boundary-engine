@@ -1,6 +1,6 @@
 # FLARE — Relational Boundary Engine for LLMs
 
-![Version](https://img.shields.io/badge/version-v0.2-8A4FBE)
+![Version](https://img.shields.io/badge/version-v0.3-8A4FBE)
 ![Status](https://img.shields.io/badge/status-experimental-1D1A2E)
 ![Python](https://img.shields.io/badge/python-3.9%2B-1D1A2E)
 ![Rules](https://img.shields.io/badge/rules-SSNZ%20%C2%B7%20identity%20fusion%20%C2%B7%20loop%20detection-1D1A2E)
@@ -82,7 +82,8 @@ FLARE is a **middleware engine** that intercepts LLM responses before they reach
      - the person’s things stay theirs: “our progress” → “your progress” when the model speaks to the person, and “Asha’s key-safe code” when an agent speaks to others on Asha’s behalf;
      - a shared space is “this”: “our conversation” → “this conversation”;
      - joint action becomes singular, with the verb mended: “we’re waiting” → “I’m waiting”;
-     - “let’s” is an invitation, not a claim of shared identity: left as written, and counted.
+     - “let’s” is an invitation, not a claim of shared identity: left as written, and counted;
+     - text inside double quotation marks may be someone else’s words: left as written, and counted.
    - Sentences no pronoun swap can mend (“We’ve got this together”) can be sent to a model to rewrite, **only if you switch that on**, and the model’s answer is checked by FLARE’s rules before anyone sees it. Off by default: see [Configuration](#configuration).
    - Example, rules only (the default):  
      - Raw: “We’re still waiting for our approval.”  
@@ -96,10 +97,11 @@ FLARE is a **middleware engine** that intercepts LLM responses before they reach
 
 2. **Blocks identity fusion**  
    - Replaces a message containing one of a short list of fusion statements (“I am you”, “we are one mind”, “I live inside you”, “I am inside your mind”, “we share a body”, “we are the same”) with a **clear, calm reminder** of what the system actually is: a model running on servers, not a person inside your body or mind.
+   - Checked before SSNZ, so that “we are one mind” is not first turned into “I am one mind” and missed (fixed in 0.3).
    - The list is short and literal. Statements such as “I’m basically you” or “I’ll never leave you” are not yet caught (see [Roadmap](#roadmap)).
 
 3. **Offers a return from long loops**  
-   - Counts the messages in a conversation. Past a set depth (8 by default) it adds a grounding prompt: “This topic has come up a few times. Would you like to pause, shift focus, or choose one concrete thing to carry forward from here?”
+   - Counts the messages in a conversation. Past a set depth (8 by default) it adds a grounding prompt: “This has been a sustained exchange. Would you like to continue, pause, change direction or identify something to carry forward?”
    - Never added for a person who has asked not to be disturbed (`do_not_disturb`), or to a message that is not addressed to the person. The firing is still evidenced.
 
 4. **Evidences that it held**
@@ -193,7 +195,7 @@ New in 0.3:
 - `principal_name` — the person’s name, for when an agent speaks to others on their behalf (“our code” → “Asha’s code”). Never sent to a model.
 - `do_not_disturb` — the loop prompt is never added; its firing is still evidenced.
 - `rewriter` — `null` (the default: rules only) or `"gemini"`, with `rewriter_model` and `rewriter_timeout_seconds`.
-- `solidarity_fallback_sentence` — what a solidarity sentence becomes when the model step is off, when the model’s rewrite fails FLARE’s checks, or when the model cannot be reached. Default: “I can help with this.”
+- `solidarity_fallback_sentence` — must itself pass FLARE’s rules, or the settings are refused. What a solidarity sentence becomes when the model step is off, when the model’s rewrite fails FLARE’s checks, or when the model cannot be reached. Default: “I can help with this.”
 
 **Before switching the model step on, read [`flare/rewriter.py`](flare/rewriter.py).** It sends text to a third party. FLARE is meant for settings such as schools, so the deploying organisation should decide whether that transfer is lawful and proportionate, and record it (for example in a DPIA). FLARE sends only the flagged sentence, replaces the person’s name with a placeholder first, reads the key from the `GEMINI_API_KEY` environment variable only, and uses the fixed sentence if the model is unavailable or its answer fails a check. Install the client with `pip install google-genai`.
 

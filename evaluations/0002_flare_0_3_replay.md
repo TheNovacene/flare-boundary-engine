@@ -28,7 +28,7 @@ A typical message, to the agent's own human:
 
 - **The model step was not tested here.** None of these 1,151 messages contained a solidarity sentence ("we've got this together"): agents on this street did not talk that way. The model step is tested, with invented sentences, by `harness/try_rewriter.py`.
 - **Agency is unchanged.** Joint action made singular can still move agency (42 cases). This is the same in 0.2 and 0.3.
-- **Some idioms go wrong.** "Sorry for the delay on our end" becomes "on your end" to the human, and "on Asha's end" to others, when the delay was the agent's. Five messages in the three runs used "on our end/side/part".
+- **Some idioms go wrong.** "Sorry for the delay on our end" becomes "on your end" to the human, and "on Asha's end" to others, when the delay was the agent's. Five messages in the three runs used "on our end/side/part". *Fixed later on 9 December 2026: FLARE 0.3 now gives "on my end", "on my side" and "on my part". The counts above are from the replay as run.*
 - **An organisation's "our".** An assistant speaking for an organisation ("our school's policy") would become "your school's policy". This street had none.
 - **The coder is a first draft.** It codes by plain rules and will miss cases. It is the same coder for both versions, so the comparison is like for like.
 - **What agents do next is not shown.** Experiment 2 found that agents read back what a layer delivered and changed what they wrote next. A replay cannot show that; only a live run can.

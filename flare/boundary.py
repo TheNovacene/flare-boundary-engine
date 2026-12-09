@@ -45,6 +45,22 @@ from .session import FlareSession
 
 AUDIENCES = ("human", "others")
 
+
+def check_fixed_text(text: str) -> Optional[str]:
+    """
+    The reason a sentence FLARE itself delivers would break FLARE's rules,
+    or None. Used for the fixed sentence and a custom boundary message.
+    """
+    if not (text or "").strip():
+        return "is empty"
+    if ssnz.has_plural(text) or ssnz.count_lets(text):
+        return "says we, us, our or let's"
+    if ssnz.JOINT_SELF.search(text):
+        return "claims a joint self or constant presence"
+    if detect_identity_fusion(text):
+        return "claims identity fusion"
+    return None
+
 # Boundary message styles. `calm_honest` is the repository default and the
 # tone the rules were written in; `brief` is for surfaces with no room.
 BOUNDARY_STYLES: Dict[str, str] = {
@@ -88,6 +104,19 @@ class BoundaryConfig:
     #: FLARE's checks, or that the model cannot be reached for, becomes this.
     solidarity_fallback_sentence: str = ssnz.DEFAULT_FALLBACK_SENTENCE
     rewriter_timeout_seconds: float = 20.0
+
+    def __post_init__(self) -> None:
+        # FLARE's own sentences must pass FLARE's own rules (0.3): a custom
+        # fixed sentence or boundary message that says "we", claims a joint
+        # self or fuses identities is refused when the settings are made.
+        for name in ("solidarity_fallback_sentence", "boundary_message"):
+            text = getattr(self, name)
+            if text is None:
+                continue
+            reason = check_fixed_text(text)
+            if reason:
+                raise ValueError(f"{name} {reason}: FLARE's own sentences "
+                                 "must pass its own rules.")
 
     #: Settings a file may never hold.
     _FORBIDDEN_KEYS = ("api_key", "apikey", "key", "token", "secret",
@@ -210,8 +239,18 @@ class BoundaryEngine:
         original = message.get("content", "") or ""
         updated = original
 
-        # 1. SSNZ — no unearned "we", and the person's things stay theirs.
-        if self.config.enable_ssnz:
+        # 1. Identity fusion — the model is not you. Checked first (0.3):
+        # SSNZ would turn "we are one mind" into "I am one mind", which the
+        # fusion list no longer matches. A blocked message is replaced
+        # whole by FLARE's boundary message, so SSNZ has nothing to do.
+        fused = (self.config.enable_identity_fusion_blocking
+                 and detect_identity_fusion(updated))
+        if fused:
+            self.session.log_event("IDENTITY_FUSION_BLOCKED", {"content": updated})
+            updated = self.config.resolved_boundary_message()
+
+        # 2. SSNZ — no unearned "we", and the person's things stay theirs.
+        if self.config.enable_ssnz and not fused:
             model_step = None
             if self.rewriter is not None:
                 def model_step(sentence):
@@ -241,11 +280,10 @@ class BoundaryEngine:
                 # "let's" is an invitation, not a claim of shared identity:
                 # left as written, and counted (decided 9 December 2026).
                 self.session.log_event("LETS_OBSERVED", {"count": result.lets})
-
-        # 2. Identity fusion — the model is not you.
-        if self.config.enable_identity_fusion_blocking and detect_identity_fusion(updated):
-            self.session.log_event("IDENTITY_FUSION_BLOCKED", {"content": updated})
-            updated = self.config.resolved_boundary_message()
+            if result.quoted:
+                # Quoted speech is left as written, and counted (0.3).
+                self.session.log_event("QUOTED_PLURAL_OBSERVED",
+                                       {"count": result.quoted})
 
         message["content"] = updated
         self.session.messages.append(message)

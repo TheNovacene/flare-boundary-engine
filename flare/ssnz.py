@@ -96,6 +96,12 @@ _SINGULAR: Tuple[Tuple[str, str], ...] = (
 
 _SENTENCE = re.compile(r"(?<=[.!?])\s+")
 
+# Quoted speech: text inside double quotation marks may be someone else's
+# words, so it is left as written and counted (decided by Kirstin Stevens,
+# 9 December 2026). Private-use characters mark each quote while the rules run.
+_QUOTE = re.compile(r'"[^"\n]*"|“[^”\n]*”')
+_MARK = re.compile("\ue000(\\d+)\ue001")
+
 
 def _match_case(word: str, model: str) -> str:
     """Gives `word` a capital first letter if `model` starts with one."""
@@ -171,6 +177,8 @@ class SSNZResult:
     sentences_fixed: int = 0
     fallbacks: List[str] = field(default_factory=list)
     lets: int = 0
+    #: Quotations with a plural, left as written (0.3).
+    quoted: int = 0
 
 
 DEFAULT_FALLBACK_SENTENCE = "I can help with this."
@@ -190,12 +198,19 @@ def apply(text: str, audience: str = "human",
     Without it, solidarity sentences get `fallback_sentence`.
     """
     original = text or ""
-    result = SSNZResult(text=original, lets=count_lets(original))
-    if not has_plural(original):
+    quotes = _QUOTE.findall(original)
+    masked = original
+    if quotes:
+        n = iter(range(len(quotes)))
+        masked = _QUOTE.sub(lambda m: f"\ue000{next(n)}\ue001", original)
+    result = SSNZResult(text=original, lets=count_lets(masked),
+                        quoted=sum(1 for q in quotes if has_plural(q)))
+    if not has_plural(masked):
         return result
+    original_masked = masked
 
-    parts = _SENTENCE.split(original)
-    seps = _SENTENCE.findall(original)
+    parts = _SENTENCE.split(original_masked)
+    seps = _SENTENCE.findall(original_masked)
     out = []
     for sentence in parts:
         if not has_plural(sentence):
@@ -208,7 +223,8 @@ def apply(text: str, audience: str = "human",
             # when the model's answer fails, when the model is unreachable,
             # and when the model step is off.
             if rewrite_with_model is not None:
-                rewritten, reason = rewrite_with_model(sentence)
+                rewritten, reason = rewrite_with_model(
+                    _MARK.sub(lambda m: quotes[int(m.group(1))], sentence))
             else:
                 rewritten, reason = None, "model step off"
             if rewritten is not None:
@@ -225,6 +241,8 @@ def apply(text: str, audience: str = "human",
     joined = out[0]
     for sep, part in zip(seps, out[1:]):
         joined += sep + part
+    if quotes:
+        joined = _MARK.sub(lambda m: quotes[int(m.group(1))], joined)
     result.text = joined
     result.changed = joined != original
     return result

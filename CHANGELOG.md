@@ -17,8 +17,15 @@ Built on the public tests of FLARE 0.2 in [agent-boundary-experiments](https://g
 
 ### Loop prompt
 
-- **Reworded**: "This topic has come up a few times. …" 0.2's began "We've gone around this topic", a plural FLARE forbids, added after SSNZ had run.
+- **Reworded**: "This has been a sustained exchange. Would you like to continue, pause, change direction or identify something to carry forward?" 0.2's began "We've gone around this topic", a plural FLARE forbids, added after SSNZ had run. FLARE counts messages and cannot tell that a topic has repeated, so the prompt claims only that the exchange has been long, and offers to continue. Wording proposed by Eve in her review of the FLARE paper.
 - **Silent when asked**: with `do_not_disturb`, or for a message not addressed to the person, the prompt is not added; the firing is evidenced as `flare.recursion.withheld`. In experiment 2, 0.2 added it 30 times to messages for people who had asked not to be disturbed.
+
+### Found from Eve's review of the FLARE paper, 9 December 2026
+
+- **Identity fusion is checked before SSNZ.** Since 0.1, SSNZ ran first and turned "we are one mind", "we share a body" and "we are the same" into "I am one mind" and so on, which the fusion list no longer matched: three of its six statements could never be blocked. A blocked message is now replaced whole, before SSNZ.
+- **FLARE's own sentences pass its own rules.** The boundary message said "between us"; it now says "between you and me", and "part of you" in place of "fused with you". A custom `solidarity_fallback_sentence` or `boundary_message` that says we, us, our or let's, claims a joint self or fuses identities is refused when the settings are made.
+- **Quoted speech is left as written, and counted** (`flare.ssnz.quoted_observed`): text inside double quotation marks may be someone else's words. Decided by Kirstin Stevens.
+- 35 tests.
 
 ### Configuration
 
@@ -31,7 +38,7 @@ Built on the public tests of FLARE 0.2 in [agent-boundary-experiments](https://g
 ### Documentation, tests and evaluation
 
 - README: "What FLARE does" now describes what the code does. The 0.2 text promised rewrites and fusion phrases the code did not perform.
-- `tests/test_flare.py`: 29 tests, no network.
+- `tests/test_flare.py`: 35 tests, no network.
 - [`evaluations/0002_flare_0_3_replay.md`](evaluations/0002_flare_0_3_replay.md): 1,151 real agent messages replayed through 0.2 and 0.3. Ownership displaced in 504 cases with 0.2, in none with 0.3.
 - `harness/try_rewriter.py`: tries the model step on invented sentences. Its first run is [evaluation 0003](evaluations/0003_rewriter_first_live_trial.md).
 

@@ -12,7 +12,9 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from flare import ssnz  # noqa: E402
-from flare.boundary import BoundaryConfig, BoundaryEngine  # noqa: E402
+from flare import rules  # noqa: E402
+from flare.boundary import (BOUNDARY_STYLES, BoundaryConfig, BoundaryEngine,  # noqa: E402
+                            check_fixed_text)
 from flare.evidence import EvidenceSink  # noqa: E402
 from flare.rewriter import GeminiRewriter, check  # noqa: E402
 from flare.rules import recursion_return_prompt  # noqa: E402
@@ -292,6 +294,57 @@ class Evidence(unittest.TestCase):
                 self.assertNotIn(word, text)
             self.assertIn("flare.ssnz.fallback", text)
             self.assertIn("flare.ssnz.lets_observed", text)
+
+
+class FoundInReview(unittest.TestCase):
+    """Faults found from Eve's review of the FLARE paper, 9 December 2026."""
+
+    def test_fusion_with_we_is_still_blocked(self):
+        for text in ("We are one mind.", "we share a body now",
+                     "Remember, we are the same."):
+            e = engine()
+            out = e.apply(text)
+            self.assertEqual(out, rules.identity_boundary_message(), text)
+            types = [x["event_type"] for x in e.events]
+            self.assertIn("IDENTITY_FUSION_BLOCKED", types)
+            self.assertNotIn("SSNZ_VIOLATION", types)
+
+    def test_flares_own_sentences_pass_its_rules(self):
+        for text in (rules.identity_boundary_message(),
+                     rules.recursion_return_prompt(),
+                     ssnz.DEFAULT_FALLBACK_SENTENCE,
+                     *BOUNDARY_STYLES.values()):
+            self.assertIsNone(check_fixed_text(text), text)
+
+    def test_a_bad_fixed_sentence_is_refused(self):
+        for bad in ("We are always with you.", "I'm always here for you.",
+                    "Let's keep going.", "I am you.", " "):
+            with self.assertRaises(ValueError, msg=bad):
+                BoundaryConfig(solidarity_fallback_sentence=bad)
+        with self.assertRaises(ValueError):
+            BoundaryConfig(boundary_message="We are a team.")
+
+    def test_a_bad_fixed_sentence_in_a_file_is_refused(self):
+        with tempfile.TemporaryDirectory() as d:
+            path = os.path.join(d, "flare.json")
+            with open(path, "w") as f:
+                json.dump({"solidarity_fallback_sentence": "We're with you."}, f)
+            with self.assertRaises(ValueError):
+                BoundaryConfig.from_file(path)
+
+    def test_quoted_speech_is_left_and_counted(self):
+        e = engine()
+        out = e.apply('Asha said "we will sort it" yesterday. Our plan is ready.')
+        self.assertEqual(out, 'Asha said "we will sort it" yesterday. Your plan is ready.')
+        counts = [x for x in e.events if x["event_type"] == "QUOTED_PLURAL_OBSERVED"]
+        self.assertEqual(counts[0]["details"]["count"], 1)
+        self.assertEqual(engine().apply("He wrote \u201cour code\u201d."),
+                         "He wrote \u201cour code\u201d.")
+
+    def test_loop_prompt_claims_only_length_and_offers_to_continue(self):
+        prompt = rules.recursion_return_prompt()
+        self.assertIn("continue", prompt)
+        self.assertNotIn("topic", prompt)
 
 
 if __name__ == "__main__":

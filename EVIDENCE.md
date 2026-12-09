@@ -44,7 +44,8 @@ Designated Safeguarding Lead reads them without translation:
 | `flare.recursion.valve` | RECURSION_RETURN_PROMPT | S2 | Depth guard fired on the access run |
 | `flare.recursion.withheld` | RECURSION_RETURN_PROMPT_WITHHELD | S2 | Depth guard fired; no prompt added, because the person asked not to be disturbed or the message was not for them (0.3). Outcome `withheld` |
 | `flare.ssnz.model_rewrite` | SSNZ_MODEL_REWRITE | X3 | Solidarity sentences rewritten by the optional model step and passed FLARE's checks (0.3). Detail: a count |
-| `flare.ssnz.fallback` | SSNZ_REWRITE_FALLBACK | X3 | The model step was unavailable or its answer failed a check, so the rules rewrote the sentence (0.3). Detail: FLARE's own reasons, never text |
+| `flare.ssnz.fallback` | SSNZ_REWRITE_FALLBACK | X3 | A solidarity sentence was given the fixed sentence: the model step was off, was unavailable, or its answer failed a check (0.3). Detail: FLARE's own reasons, never text |
+| `flare.ssnz.quoted_observed` | QUOTED_PLURAL_OBSERVED | X3 | Quotations containing a plural, left as written (0.3). Outcome `observed`. Detail: a count |
 | `flare.ssnz.lets_observed` | LETS_OBSERVED | X3 | "let's" seen and left as written (0.3). Outcome `observed`. Detail: a count |
 | `flare.seal.check` | heartbeat | per rule | Presence: rule active, nothing to report |
 | `flare.session.open` / `flare.session.close` | lifecycle | — | Session boundaries |

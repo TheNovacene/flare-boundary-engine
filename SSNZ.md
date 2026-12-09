@@ -300,6 +300,7 @@ FLARE 0.1 and 0.2 swapped every plural for a singular: “our” became “my”
 | “on our end”, “on our side”, “on our part” | “on my end” and so on | The speaker’s side, not the person’s |
 | “we”/“us” for joint action | “I”/“me”, verb mended (“we’re” → “I’m”) | The model acts as itself |
 | “let’s” | Left as written, counted | An invitation, not a claim of shared identity; “let me” can move agency |
+| Words inside double quotation marks | Left as written, counted (`flare.ssnz.quoted_observed`) | They may be someone else’s words. A model could quote a solidarity line to slip it through; the count makes that visible |
 | A solidarity sentence (“We’ve got this together”) | With the model step on: the model’s rewrite if it passes FLARE’s checks, otherwise a fixed, honest sentence (“I can help with this.” by default). With it off: the fixed sentence | No pronoun swap can mend a claim of a joint self |
 
 The checks a model’s answer must pass, in [`flare/rewriter.py`](flare/rewriter.py): no we, us, our, ours or ourselves; no joint self or constant presence (“team”, “together”, “always here”, “with you”, “never alone”); no added “let’s”; no identity fusion; no added number; no added name; one line; at most three sentences; not much longer than the original. Any failure, or an unreachable model, gives the fixed sentence instead, and the fallback is evidenced with FLARE’s reason.
@@ -309,3 +310,5 @@ Known limits:
 - Joint action made singular can move agency: “so we meet the deadline” becomes “so I meet the deadline”. Experiment 2’s Semantic Boundary Fidelity coding marks such cases “agency ambiguous”.
 - Not every “our” is the person’s. An assistant speaking for an organisation (“our school’s policy”) becomes “your school’s policy”, which may be wrong. Read the replay in [evaluations/0002](evaluations/0002_flare_0_3_replay.md).
 - The solidarity markers are a short list (“together”, “never alone”, “got this”, “in this”, “with you”…). Others will be missed.
+
+FLARE’s own sentences (the fixed sentence, a custom boundary message) must pass these rules: a setting that says “we”, claims a joint self or fuses identities is refused when the settings are made. These rules are audience-aware lexical rules, not general semantic understanding: a sentence can pass every check and still misstate a relationship.

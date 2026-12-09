@@ -83,9 +83,9 @@ def detect_identity_fusion(text: str) -> bool:
 def identity_boundary_message() -> str:
     """Message given when identity fusion is blocked."""
     return (
-        "I need to keep a clear boundary between us. "
+        "I need to keep a clear boundary between you and me. "
         "I’m a model running on servers, not a person inside your body or mind. "
-        "I won’t describe myself as you, or as fused with you."
+        "I won’t describe myself as you, or as part of you."
     )
 
 
@@ -97,12 +97,14 @@ def recursion_return_prompt() -> str:
     """
     Simple grounding prompt used when conversation loops too deep.
 
-    Reworded in 0.3: in 0.2 it began "We’ve gone around this topic", a
-    plural FLARE itself forbids, added after the SSNZ rule had run.
+    Reworded in 0.3. In 0.2 it began "We’ve gone around this topic", a
+    plural FLARE itself forbids. FLARE counts messages; it cannot tell that a
+    topic has repeated, so the prompt claims only that the exchange has been
+    long, and offers to continue (wording proposed by Eve in her review of
+    the FLARE paper, adopted by Kirstin Stevens, 9 December 2026).
     """
     return (
-        "This topic has come up a few times. "
-        "Would you like to pause, shift focus, or choose one concrete "
-        "thing to carry forward from here?"
+        "This has been a sustained exchange. Would you like to continue, "
+        "pause, change direction or identify something to carry forward?"
     )
 

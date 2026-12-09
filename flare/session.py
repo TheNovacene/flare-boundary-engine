@@ -21,6 +21,7 @@ EVENT_MAP: Dict[str, Dict[str, str]] = {
     "SSNZ_MODEL_REWRITE": {"event": "flare.ssnz.model_rewrite", "seal": "X3", "outcome": "held"},
     "SSNZ_REWRITE_FALLBACK": {"event": "flare.ssnz.fallback", "seal": "X3", "outcome": "held"},
     "LETS_OBSERVED": {"event": "flare.ssnz.lets_observed", "seal": "X3", "outcome": "observed"},
+    "QUOTED_PLURAL_OBSERVED": {"event": "flare.ssnz.quoted_observed", "seal": "X3", "outcome": "observed"},
     "RECURSION_RETURN_PROMPT_WITHHELD": {"event": "flare.recursion.withheld", "seal": "S2", "outcome": "withheld"},
 }
 
@@ -130,7 +131,8 @@ class FlareSession:
                 if key in details:
                     detail[key] = details[key]
             return detail
-        if event_type in ("SSNZ_MODEL_REWRITE", "LETS_OBSERVED"):
+        if event_type in ("SSNZ_MODEL_REWRITE", "LETS_OBSERVED",
+                          "QUOTED_PLURAL_OBSERVED"):
             return {"count": details.get("count", 0)}
         if event_type == "SSNZ_REWRITE_FALLBACK":
             # Reasons are FLARE's own words ("added a number"), never text.
@@ -156,9 +158,16 @@ class FlareSession:
         original = message.get("content", "")
         updated = original
 
-        # 1. SSNZ: prevent unauthorised "we" / "us" etc. Rules only here;
+        # 1. Identity fusion first (0.3), so SSNZ cannot hide it.
+        fused = message.get("role") == "assistant" and detect_identity_fusion(updated)
+        if fused:
+            self.log_event("IDENTITY_FUSION_BLOCKED", {"content": updated})
+            updated = identity_boundary_message()
+
+        # 2. SSNZ: prevent unauthorised "we" / "us" etc. Rules only here;
         # the model step is reached through BoundaryEngine.
-        if self.ssnz_active and not self.allow_we and message.get("role") == "assistant":
+        if (self.ssnz_active and not self.allow_we and not fused
+                and message.get("role") == "assistant"):
             result = ssnz.apply(original, audience="human")
             if result.changed:
                 updated = result.text
@@ -169,11 +178,8 @@ class FlareSession:
                 )
             if result.lets:
                 self.log_event("LETS_OBSERVED", {"count": result.lets})
-
-        # 2. Identity-fusion: block "I am you / we are one mind" patterns
-        if message.get("role") == "assistant" and detect_identity_fusion(updated):
-            self.log_event("IDENTITY_FUSION_BLOCKED", {"content": updated})
-            updated = identity_boundary_message()
+            if result.quoted:
+                self.log_event("QUOTED_PLURAL_OBSERVED", {"count": result.quoted})
 
         message["content"] = updated
         self.messages.append(message)
